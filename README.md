@@ -13,7 +13,8 @@ This project implements and compares several RL algorithms for solving a coopera
 
 | Algorithm | Type | Actions | Description |
 |-----------|------|---------|-------------|
-| **MADDPG** | Multi-Agent | Continuous | Multi-Agent DDPG with centralized critic |
+| **MADDPG** | Multi-Agent | Continuous | Multi-Agent DDPG with centralized critic (AgileRL) |
+| **MADDPG_scratch** | Multi-Agent | Continuous | MADDPG implemented from scratch (original paper) |
 | **IDDPG** | Independent | Continuous | Independent DDPG per agent |
 | **DQN** | Independent | Discrete | Deep Q-Network per agent |
 
@@ -22,7 +23,8 @@ This project implements and compares several RL algorithms for solving a coopera
 ```
 MADDPG/
 ├── main.py                 # Main script to run multiple seeds
-├── train_maddpg.py         # MADDPG training
+├── train_maddpg.py         # MADDPG training (using AgileRL)
+├── train_maddpg_scratch.py # MADDPG from scratch (original paper)
 ├── train_iddpg.py          # IDDPG training (Independent DDPG)
 ├── train_dqn.py            # DQN training (discrete actions)
 ├── render.py               # Visualization and GIF generation
@@ -53,8 +55,11 @@ pip install -r requirements.txt
 ### Train a Single Algorithm
 
 ```bash
-# MADDPG
+# MADDPG (using AgileRL)
 python train_maddpg.py --seed 0
+
+# MADDPG from scratch (original paper implementation)
+python train_maddpg_scratch.py --seed 0
 
 # IDDPG (Independent DDPG)
 python train_iddpg.py --seed 0

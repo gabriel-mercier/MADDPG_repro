@@ -39,7 +39,7 @@ def clip_to_space(x: np.ndarray, space):
 def make_render_env(continuous_actions: bool = True):
     """Create render environment with continuous or discrete actions."""
     return simple_speaker_listener_v4.parallel_env(
-        max_cycles=50,
+        max_cycles=25,
         continuous_actions=continuous_actions,
         render_mode="rgb_array",
     )
@@ -228,9 +228,9 @@ def run_dqn_episode(env, dqn_agents, agent_ids, max_steps):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Render trained agents (MADDPG, IDDPG, DQN)")
-    parser.add_argument("--model", type=str, default="MADDPG", choices=["MADDPG", "IDDPG", "DQN"],
-                        help="Model type to use (MADDPG, IDDPG, DQN)")
+    parser = argparse.ArgumentParser(description="Render trained agents (MADDPG, MADDPG_scratch, IDDPG, DQN)")
+    parser.add_argument("--model", type=str, default="MADDPG", choices=["MADDPG", "MADDPG_scratch", "IDDPG", "DQN"],
+                        help="Model type to use (MADDPG, MADDPG_scratch, IDDPG, DQN)")
     parser.add_argument("--episode", type=int, default=None,
                         help="Episode number of the checkpoint to load (if None, uses the latest)")
     parser.add_argument("--model_path", type=str, default=None,
@@ -262,6 +262,40 @@ if __name__ == "__main__":
             model_path = find_latest_model("./models/MADDPG", "simple_v3_ep_*.pt")
         maddpg = load_maddpg(model_path, device)
         run_episode = lambda: run_maddpg_episode(env, maddpg, agent_ids, args.max_steps)
+
+    elif args.model == "MADDPG_scratch":
+        # Import custom MADDPG from scratch
+        from train_maddpg_scratch import MADDPG as MADDPGScratch
+        obs_dims = {a: env.observation_space(a).shape[0] for a in agent_ids}
+        action_dims = {a: env.action_space(a).shape[0] for a in agent_ids}
+        
+        if args.model_path:
+            model_path = args.model_path
+        elif args.episode:
+            model_path = f"./models/MADDPG_scratch/simple_v3_ep_{args.episode}.pt"
+        else:
+            model_path = find_latest_model("./models/MADDPG_scratch", "simple_v3_ep_*.pt")
+        
+        print(f"Loading MADDPG_scratch checkpoint: {model_path}")
+        maddpg_scratch = MADDPGScratch(agent_ids, obs_dims, action_dims, device=device)
+        maddpg_scratch.load(model_path)
+        
+        def run_maddpg_scratch_episode():
+            obs, info = env.reset()
+            agent_reward = {aid: 0.0 for aid in agent_ids}
+            frames = []
+            for _ in range(args.max_steps):
+                actions = maddpg_scratch.get_actions(obs, training=False)
+                frame = env.render()
+                frames.append(frame)
+                obs, reward, termination, truncation, info = env.step(actions)
+                for aid, r in reward.items():
+                    agent_reward[aid] += float(r)
+                if any(termination.values()) or any(truncation.values()):
+                    break
+            return frames, agent_reward
+        
+        run_episode = run_maddpg_scratch_episode
         
     elif args.model == "IDDPG":
         ddpg_agents = load_iddpg("./models/IDDPG", agent_ids, args.episode, env, device)
@@ -279,7 +313,7 @@ if __name__ == "__main__":
     for ep in range(args.episodes):
         ep_frames, agent_reward = run_episode()
         
-        # Ajouter les labels aux frames
+        # Add labels to frames
         for frame in ep_frames:
             all_frames.append(_label_with_episode_number(frame, ep, args.model))
         
