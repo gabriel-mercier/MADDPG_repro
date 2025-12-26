@@ -89,13 +89,35 @@ This script generates:
 - Learning curve plots (mean ± standard deviation)
 - Summary CSV file with performance metrics
 
-### Visualize a Trained Agent
+### Visualize Trained Agents
 
 ```bash
-python render.py
+# Render MADDPG (default)
+python render.py --model MADDPG
+
+# Render IDDPG
+python render.py --model IDDPG
+
+# Render DQN
+python render.py --model DQN
+
+# Specify a checkpoint episode
+python render.py --model MADDPG --episode 24960
+
+# Custom number of episodes and steps
+python render.py --model IDDPG --episodes 10 --max_steps 50
 ```
 
-Generates a GIF in `./videos/` showing the agent's behavior.
+**Options:**
+| Argument | Description | Default |
+|----------|-------------|---------|
+| `--model` | Model type (MADDPG, IDDPG, DQN) | MADDPG |
+| `--episode` | Checkpoint episode number (auto-detects latest if omitted) | None |
+| `--episodes` | Number of episodes to render | 5 |
+| `--max_steps` | Max steps per episode | 25 |
+| `--model_path` | Custom model path (MADDPG only) | None |
+
+Generates a GIF in `./videos/` named `simple_speaker_listener_<model>.gif`.
 
 ## ⚙️ Main Hyperparameters
 
